@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Advanced ArcGIS Web App</title>
+
+  <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/light/main.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://js.arcgis.com/4.30/"></script>
+</head>
+<body class="light-theme">
+  <div id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">GIS</div>
+        <div class="brand-text">
+          <h1>Advanced ArcGIS Web App</h1>
+          <p>QMobility Abu Dhabi, UAE</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button><a href="parking_dashboard_final_both_direction_selection.html" class="Btn">Dashboard</button></a>
+        <button id="toggleLeftPanelBtn" class="btn">Tools</button>
+        <!-- <button id="toggleLeftPanelBtn" class="btn">Tools</button> -->
+        <button id="toggleAttributePanelsBtn" class="btn">Minimize Attribute Panels</button>
+        <button id="toggleDarkModeBtn" class="btn btn-primary">Dark Mode</button>
+      </div>
+    </header>
+
+    <main id="mainLayout">
+      <aside id="leftPanel" class="panel">
+        <section class="panel-section">
+          <h2>Layer & Table</h2>
+
+          <label class="sub-label">Layer visibility</label>
+          <div class="inline-checks">
+            <label><input type="checkbox" id="chkRoad" checked /> Road_Edges</label>
+            <label><input type="checkbox" id="chkBays" checked /> Mawaqif_Bays</label>
+          </div>
+
+          <label class="sub-label">Active layer for single-table view</label>
+          <div class="inline-radios">
+            <label><input type="radio" id="radioRoad" name="activeLayer" value="road" checked /> Road_Edges</label>
+            <label><input type="radio" id="radioBays" name="activeLayer" value="bays" /> Mawaqif_Bays</label>
+          </div>
+
+          <div class="inline-checks">
+            <label><input type="checkbox" id="splitViewChk" /> Split table view</label>
+          </div>
+
+          <div id="activeLayerBadge" class="active-layer-badge road">Active: Road_Edges</div>
+
+          <button id="loadTableBtn" class="btn full">Load Selected Layer Table</button>
+          <button id="zoomToLayerBtn" class="btn full">Zoom To Active Layer</button>
+          <button id="clearSelectionBtn" class="btn full">Clear Selection</button>
+
+          <!-- <div class="note">
+            Single-table mode: the radio button controls the visible table.<br>
+            Split-table mode: both visible layers are shown side by side.
+          </div> -->
+        </section>
+
+        <section class="panel-section">
+          <h2>Go To XY</h2>
+          <label>X / Longitude</label>
+          <input id="xInput" type="number" step="any" placeholder="54.3773" />
+          <label>Y / Latitude</label>
+          <input id="yInput" type="number" step="any" placeholder="24.4539" />
+          <button id="goToXYBtn" class="btn full">Go To XY</button>
+        </section>
+
+        <section class="panel-section">
+          <h2>Select By Attributes</h2>
+
+          <label>Query layer</label>
+          <select id="queryLayerSelect">
+            <option value="road">Road_Edges</option>
+            <option value="bays">Mawaqif_Bays</option>
+          </select>
+
+          <div class="query-mode-tabs">
+            <button id="simpleQueryTab" class="btn btn-small active">Simple</button>
+            <button id="sqlQueryTab" class="btn btn-small">SQL</button>
+          </div>
+
+          <div id="simpleQueryPanel">
+            <label>Field</label>
+            <select id="queryFieldSelect"></select>
+
+            <label>Operator</label>
+            <select id="queryOperatorSelect">
+              <option value="=">=</option>
+              <option value="<>" selected><></option>
+              <option value=">">></option>
+              <option value="<"><</option>
+              <option value=">=">>=</option>
+              <option value="<="><=</option>
+              <option value="LIKE">LIKE</option>
+            </select>
+
+            <label>Value</label>
+            <input id="queryValueInput" type="text" placeholder="Example: 1 or %Road%" />
+          </div>
+
+          <div id="sqlQueryPanel" class="hidden">
+            <label>SQL Where Clause</label>
+            <textarea id="sqlWhereInput" rows="5" placeholder="Example: STATUS = 1"></textarea>
+          </div>
+
+          <button id="runQueryBtn" class="btn btn-primary full">Run Query</button>
+          <button id="showAllBtn" class="btn full">Show All</button>
+        </section>
+      </aside>
+
+      <section id="contentArea">
+        <div id="mapSection" class="card">
+          <div id="viewDiv"></div>
+
+          <!-- <div class="floating-badge">
+            <strong>Map Window</strong>
+            <span>Home, Basemap, Search, Layer List, Legend, Measure, Edit, Locate, Popup, Print</span>
+          </div> -->
+
+          <div id="statusBar">Status: Loading map...</div>
+
+          <div id="aiPanel">
+            <div id="aiPanelHeader">
+              <span>AI GIS Helper</span>
+              <button id="toggleAiPanelBtn" class="btn-icon">−</button>
+            </div>
+            <div id="aiPanelBody">
+              <div class="ai-msg bot">
+                Try: “load road table”, “load bays table”, “zoom to road”, “go to 54.3773,24.4539”.
+              </div>
+            </div>
+            <div id="aiPanelFooter">
+              <input id="aiInput" type="text" placeholder="Type a GIS command..." />
+              <button id="sendAiBtn" class="btn btn-primary">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="editorSection" class="card">
+          <div class="editor-panels-wrapper">
+            <div id="attributeEditorPanel" class="attribute-editor-panel">
+              <div class="attribute-editor-header">
+                <strong>Edit Selected Feature</strong>
+                <span id="editorInfo">Select one row to edit</span>
+              </div>
+              <div id="editorFields" class="attribute-editor-fields"></div>
+              <div class="attribute-editor-actions">
+                <button id="saveAttributesBtn" class="btn btn-primary">Save Changes</button>
+              </div>
+            </div>
+
+            <div id="createFeaturePanel" class="attribute-editor-panel">
+              <div class="attribute-editor-header">
+                <strong>Create New Feature / Add New Row</strong>
+                <span id="createInfo">Enter values and click Add New Row</span>
+              </div>
+              <div id="createFields" class="attribute-editor-fields"></div>
+              <div class="attribute-editor-actions">
+                <button id="addNewRowBtn" class="btn btn-primary">Add New Row</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tableSection" class="card">
+          <div class="table-toolbar">
+            <div>
+              <h2 id="tableTitle">Attribute Table - Road_Edges</h2>
+              <p id="tableSubtitle">Right-click inside a table to zoom to selected row(s).</p>
+            </div>
+            <div class="table-actions">
+              <span id="selectedCountBadge" class="selected-count-badge">Selected: 0</span>
+              <button id="exportSelectedCsvBtn" class="btn">Export Selected CSV</button>
+              <button id="deleteSelectedRowsBtn" class="btn">Delete Selected Rows</button>
+            </div>
+          </div>
+
+          <div id="tableLayout" class="single-mode">
+            <div id="roadTablePanel" class="table-panel visible">
+              <div class="table-panel-header road-header">Attribute Table - Road_Edges</div>
+              <div id="roadTableDiv" class="table-host"></div>
+            </div>
+
+            <div id="baysTablePanel" class="table-panel hidden-panel">
+              <div class="table-panel-header bays-header">Attribute Table - Mawaqif_Bays</div>
+              <div id="baysTableDiv" class="table-host"></div>
+            </div>
+
+            <div id="emptyTablePanel" class="table-empty hidden-panel">
+              No visible active layer. Please turn on at least one layer.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

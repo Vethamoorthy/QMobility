@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Parking Dashboard Final Fixed</title>
+
+  <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/light/main.css" />
+  <script src="https://js.arcgis.com/4.30/"></script>
+
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --panel:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --primary:#4f46e5;
+      --secondary:#ec4899;
+      --success:#10b981;
+      --warning:#f59e0b;
+      --info:#3b82f6;
+      --shadow:0 12px 28px rgba(15,23,42,.08);
+      --radius:18px;
+      --sidebar:280px;
+      --header:76px;
+    }
+
+    *{ box-sizing:border-box; }
+
+    html,body{
+      margin:0;
+      height:100%;
+      font-family:"Segoe UI", Arial, sans-serif;
+      background:linear-gradient(135deg,#5b6cff 0%,#e862b8 100%);
+      color:var(--text);
+    }
+
+    .shell{
+      height:100%;
+      padding:14px;
+    }
+
+    .frame{
+      height:100%;
+      background:var(--bg);
+      border-radius:24px;
+      overflow:hidden;
+      box-shadow:0 24px 50px rgba(0,0,0,.18);
+      display:grid;
+      grid-template-columns:var(--sidebar) 1fr;
+      grid-template-rows:var(--header) 1fr;
+      grid-template-areas:
+        "sidebar header"
+        "sidebar main";
+    }
+
+    .sidebar{
+      grid-area:sidebar;
+      background:#fff;
+      border-right:1px solid var(--line);
+      padding:16px;
+      overflow:auto;
+    }
+
+    .header{
+      grid-area:header;
+      background:#fff;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding:0 20px;
+    }
+
+    .main{
+      grid-area:main;
+      overflow:auto;
+      padding:16px;
+      display:grid;
+      grid-template-rows:auto minmax(430px, auto) minmax(260px, auto);
+      gap:18px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:6px 4px 14px;
+      margin-bottom:18px;
+      border-bottom:1px solid var(--line);
+    }
+
+    .badge{
+      width:46px;
+      height:46px;
+      border-radius:14px;
+      display:grid;
+      place-items:center;
+      color:#fff;
+      font-weight:700;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      box-shadow:0 8px 20px rgba(79,70,229,.24);
+      flex:0 0 auto;
+    }
+
+    .brand h1{
+      margin:0;
+      font-size:19px;
+      line-height:1.1;
+    }
+
+    .brand p{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .section,.panel,.stat{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:16px;
+      box-shadow:var(--shadow);
+    }
+
+    .section{
+      padding:14px;
+      margin-bottom:14px;
+    }
+
+    .section h2{
+      margin:0 0 12px;
+      font-size:15px;
+    }
+
+    .section p{
+      margin:0 0 10px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.45;
+    }
+
+    label{
+      display:block;
+      font-size:12px;
+      font-weight:600;
+      color:#475569;
+      margin:10px 0 6px;
+    }
+
+    select,button{
+      width:100%;
+      min-height:42px;
+      border-radius:12px;
+      border:1px solid #dbe1ea;
+      font:inherit;
+    }
+
+    select{
+      padding:0 12px;
+      background:#fff;
+    }
+
+    button{
+      cursor:pointer;
+      background:#fff;
+      transition:all .18s ease;
+    }
+
+    button:hover{
+      transform:translateY(-1px);
+    }
+
+    .btn-row-3{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:10px;
+      margin-top:12px;
+    }
+
+    .btn-primary{
+      border:none;
+      color:#fff;
+      background:linear-gradient(135deg,var(--primary),#6d5dfc);
+    }
+
+    .legend-list{
+      display:grid;
+      gap:8px;
+      margin-top:8px;
+    }
+
+    .legend-item{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:12px;
+      color:#475569;
+    }
+
+    .swatch{
+      width:14px;
+      height:14px;
+      border-radius:4px;
+      border:1px solid rgba(0,0,0,.08);
+      flex:0 0 auto;
+    }
+
+    .header-left h2{
+      margin:0;
+      font-size:22px;
+    }
+
+    .header-left p{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .pill{
+      padding:8px 12px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:600;
+      background:#eef2ff;
+      color:var(--primary);
+      border:1px solid #d9ddff;
+      white-space:nowrap;
+    }
+
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(3, minmax(0,1fr));
+      gap:16px;
+    }
+
+    .stat{
+      padding:16px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .stat::after{
+      content:"";
+      position:absolute;
+      right:-25px;
+      top:-25px;
+      width:90px;
+      height:90px;
+      border-radius:50%;
+      opacity:.08;
+      background:currentColor;
+    }
+
+    .stat .label{
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+      font-weight:600;
+    }
+
+    .stat .value{
+      font-size:28px;
+      font-weight:700;
+      line-height:1;
+      margin-bottom:8px;
+    }
+
+    .stat .hint{
+      font-size:12px;
+      color:#475569;
+    }
+
+    .c1{ color:var(--primary); }
+    .c2{ color:var(--success); }
+    .c3{ color:var(--warning); }
+
+    .content{
+      display:grid;
+      grid-template-columns:minmax(0,1.38fr) 410px;
+      gap:18px;
+      min-height:430px;
+      align-items:start;
+      position:relative;
+      z-index:2;
+    }
+
+    .panel{
+      overflow:hidden;
+      min-height:0;
+    }
+
+    .panel-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+      padding:16px 18px 12px;
+      border-bottom:1px solid var(--line);
+    }
+
+    .panel-head h3{
+      margin:0;
+      font-size:18px;
+    }
+
+    .panel-head p{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .map-panel{
+      display:grid;
+      grid-template-rows:auto 1fr;
+      min-height:430px;
+    }
+
+    #viewDiv{
+      width:100%;
+      height:100%;
+      min-height:360px;
+    }
+
+    .right-panel{
+      display:grid;
+      grid-template-rows:auto 1fr;
+      min-height:430px;
+      position:relative;
+      z-index:3;
+    }
+
+    .chart-wrap{
+      padding:8px 18px 14px;
+      display:grid;
+      grid-template-rows:auto auto auto auto;
+      gap:10px;
+      min-height:0;
+    }
+
+    .chart-meta{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .chart-toggle{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    .toggle-btn{
+      min-height:36px;
+      width:auto;
+      padding:0 14px;
+      border-radius:999px;
+      border:1px solid #dbe1ea;
+      background:#fff;
+      font-size:12px;
+      font-weight:600;
+    }
+
+    .toggle-btn.active{
+      background:linear-gradient(135deg,var(--primary),#6d5dfc);
+      color:#fff;
+      border-color:transparent;
+    }
+
+    .chart-stage{
+      display:grid;
+      place-items:center;
+      min-height:220px;
+      max-height:220px;
+      margin-top:-4px;
+    }
+
+    .donut-box{
+      width:100%;
+      max-width:240px;
+      aspect-ratio:1 / 1;
+      position:relative;
+    }
+
+    .donut-center{
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      text-align:center;
+      pointer-events:none;
+    }
+
+    .donut-center .big{
+      font-size:24px;
+      font-weight:700;
+      line-height:1;
+    }
+
+    .donut-center .small{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:6px;
+    }
+
+    .bars{
+      width:100%;
+      min-height:200px;
+      max-height:200px;
+      display:flex;
+      align-items:flex-end;
+      gap:18px;
+      overflow-x:auto;
+      overflow-y:hidden;
+      padding:20px 10px 0;
+    }
+
+    .bar-item{
+      min-width:88px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
+      flex:1 0 88px;
+    }
+
+    .bar-value{
+      font-size:14px;
+      font-weight:800;
+      color:#111827;
+      background:#ffffff;
+      padding:2px 6px;
+      border-radius:8px;
+      box-shadow:0 2px 8px rgba(0,0,0,.06);
+      line-height:1.2;
+    }
+
+    .bar-column-wrap{
+      height:145px;
+      width:100%;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      border-radius:14px 14px 0 0;
+      background:linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);
+      padding:0 10px;
+    }
+
+    .bar-column{
+      width:100%;
+      border-radius:12px 12px 4px 4px;
+      min-height:10px;
+    }
+
+    .bar-label{
+      font-size:12px;
+      text-align:center;
+      color:#475569;
+      line-height:1.2;
+      word-break:break-word;
+      font-weight:600;
+    }
+
+    .summary-body{
+      padding:0 18px 14px;
+      overflow:auto;
+      max-height:180px;
+    }
+
+    .summary-card{
+      background:linear-gradient(135deg, rgba(79,70,229,.07), rgba(236,72,153,.07));
+      border:1px solid #ebe8ff;
+      border-radius:16px;
+      padding:14px;
+      margin-bottom:12px;
+    }
+
+    .summary-card h4{
+      margin:0 0 4px;
+      font-size:15px;
+    }
+
+    .summary-card p{
+      margin:0;
+      color:#475569;
+      font-size:12px;
+      line-height:1.5;
+    }
+
+    .sector-list{
+      display:grid;
+      gap:10px;
+    }
+
+    .sector-item{
+      display:grid;
+      grid-template-columns:18px 1fr auto;
+      gap:10px;
+      align-items:center;
+      padding:12px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fff;
+    }
+
+    .sector-item strong{
+      font-size:14px;
+    }
+
+    .sector-item span{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .sector-item .slots{
+      font-size:14px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+
+    .bottom{
+      display:grid;
+      grid-template-columns:1fr;
+      min-height:0;
+      position:relative;
+      z-index:1;
+      margin-top:8px;
+    }
+
+    .selected-filters{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      padding:0 18px 14px;
+    }
+
+    .filter-chip{
+      padding:7px 12px;
+      border-radius:999px;
+      background:#eef2ff;
+      color:var(--primary);
+      border:1px solid #d9ddff;
+      font-size:12px;
+      font-weight:600;
+    }
+
+    .table-wrap{
+      overflow:auto;
+      max-height:380px;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+
+    th,td{
+      border-bottom:1px solid var(--line);
+      padding:12px 14px;
+      text-align:left;
+      white-space:nowrap;
+    }
+
+    th{
+      position:sticky;
+      top:0;
+      background:#f8fafc;
+      color:#334155;
+      font-size:12px;
+      z-index:1;
+    }
+
+    tr:hover td{
+      background:#fafcff;
+      cursor:pointer;
+    }
+
+    tr.active-row td{
+      background:#eef2ff !important;
+    }
+
+    .empty-state{
+      padding:30px 18px;
+      text-align:center;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .loading{
+      position:fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      gap:10px;
+      background:rgba(255,255,255,.75);
+      backdrop-filter:blur(4px);
+      z-index:50;
+    }
+
+    .spinner{
+      width:42px;
+      height:42px;
+      border-radius:50%;
+      border:4px solid #d7def7;
+      border-top-color:var(--primary);
+      animation:spin 1s linear infinite;
+    }
+
+    @keyframes spin{
+      to{transform:rotate(360deg)}
+    }
+
+    @media (max-width:1200px){
+      .content{grid-template-columns:1fr}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+
+    @media (max-width:900px){
+      .frame{
+        grid-template-columns:1fr;
+        grid-template-rows:auto auto 1fr;
+        grid-template-areas:
+          "header"
+          "sidebar"
+          "main";
+      }
+      .sidebar{
+        border-right:none;
+        border-bottom:1px solid var(--line);
+      }
+      .stats{grid-template-columns:1fr}
+      .btn-row-3{grid-template-columns:1fr}
+      .header{
+        padding:14px 16px;
+        flex-direction:column;
+        align-items:flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <div>Loading parking dashboard...</div>
+  </div>
+
+  <div class="shell">
+    <div class="frame">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="badge">P</div>
+          <div>
+            <h1>Parking Dashboard</h1>
+            <p>Web GIS sector analytics</p>
+          </div>
+        </div>
+
+        <section class="section">
+          <h2>Filters</h2>
+          <p>Select <strong>TYPE</strong>, <strong>CAPACITY</strong>, and <strong>SECTOR_NO</strong> to analyze parking slots by sector.</p>
+
+          <label for="typeSelect">TYPE</label>
+          <select id="typeSelect"><option value="">All Types</option></select>
+
+          <label for="capacitySelect">CAPACITY</label>
+          <select id="capacitySelect"><option value="">All Capacities</option></select>
+
+          <label for="sectorSelect">SECTOR_NO</label>
+          <select id="sectorSelect"><option value="">All Sectors</option></select>
+
+          <div class="btn-row-3">
+            <button id="resetBtn">Reset</button>
+            <button id="zoomBtn" class="btn-primary">Zoom</button>
+            <button id="csvBtn">Export CSV</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Map Legend</h2>
+          <p>Each sector is shown with a different color on the map.</p>
+          <div id="legendList" class="legend-list"></div>
+        </section>
+      </aside>
+
+      <header class="header">
+        <div class="header-left">
+          <h2>Web GIS Parking Dashboard</h2>
+          <p>Interactive sector-based parking slot analysis with donut / bar toggle</p>
+        </div>
+        <div> 
+          <button><a href="index.html">Main Page</button></a>
+        </div>
+        <div>
+          <div id="statusPill" class="pill">Ready</div>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="stats">
+          <article class="stat c1">
+            <div class="label">Total Displayed Parking Slots</div>
+            <div class="value" id="totalSlotsCard">0</div>
+            <div class="hint">Sum of CAPACITY in filtered result</div>
+          </article>
+
+          <article class="stat c2">
+            <div class="label">Displayed Parking Features</div>
+            <div class="value" id="featureCountCard">0</div>
+            <div class="hint">Filtered polygon count</div>
+          </article>
+
+          <article class="stat c3">
+            <div class="label">Displayed Sectors</div>
+            <div class="value" id="sectorCountCard">0</div>
+            <div class="hint">Unique SECTOR_NO values</div>
+          </article>
+        </section>
+
+        <section class="content">
+          <article class="panel map-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Parking Map</h3>
+                <p>Road_Edges and Mawaqif_Bays displayed together</p>
+              </div>
+            </div>
+            <div id="viewDiv"></div>
+          </article>
+
+          <article class="panel right-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Sector Chart & Summary</h3>
+                <p>Parking slots per sector from CAPACITY</p>
+              </div>
+            </div>
+
+            <div class="chart-wrap">
+              <div class="chart-meta">
+                <div id="chartTitleText">Showing all filtered sectors</div>
+                <div id="chartHintText">Toggle between donut and bar chart</div>
+              </div>
+
+              <div class="chart-toggle">
+                <button id="donutToggle" class="toggle-btn active">Donut Chart</button>
+                <button id="barToggle" class="toggle-btn">Bar Chart</button>
+              </div>
+
+              <div id="chartStage" class="chart-stage">
+                <div id="donutStage" class="donut-box">
+                  <svg id="donutSvg" viewBox="0 0 220 220" width="100%" height="100%">
+                    <circle cx="110" cy="110" r="72" fill="none" stroke="#eef2f7" stroke-width="28"></circle>
+                    <g id="donutSegments"></g>
+                  </svg>
+                  <div class="donut-center">
+                    <div>
+                      <div id="donutTotal" class="big">0</div>
+                      <div class="small">Total Slots</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="barStage" class="bars" style="display:none;"></div>
+              </div>
+            </div>
+
+            <div class="summary-body">
+              <div class="summary-card">
+                <h4 id="summaryTitle">Parking Summary</h4>
+                <p id="summaryText">Select filters to see the total number of parking slots by sector.</p>
+              </div>
+              <div id="sectorList" class="sector-list"></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="bottom">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Filtered Attribute Table</h3>
+                <p>Click a row to highlight and zoom to that parking feature on the map.</p>
+              </div>
+            </div>
+
+            <div id="selectedFilters" class="selected-filters"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>FID</th>
+                    <th>SECTOR_NO</th>
+                    <th>TYPE</th>
+                    <th>CAPACITY</th>
+                    <th>STATUS</th>
+                    <th>LC_STATUS</th>
+                    <th>DISPLAY</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+            <div id="tableEmpty" class="empty-state" style="display:none;">No records found for the selected filters.</div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    require([
+      "esri/Map",
+      "esri/views/MapView",
+      "esri/layers/FeatureLayer",
+      "esri/renderers/UniqueValueRenderer",
+      "esri/widgets/Search",
+      "esri/Graphic"
+    ], function (
+      Map,
+      MapView,
+      FeatureLayer,
+      UniqueValueRenderer,
+      Search,
+      Graphic
+    ) {
+
+      // -------------------------------------------------------------
+      // SERVICE URLS
+      // -------------------------------------------------------------
+      const ROAD_URL = "https://services1.arcgis.com/4t373Fi1kIHc6blW/arcgis/rest/services/Abu_Dhabi/FeatureServer/0";
+      const BAYS_URL = "https://services1.arcgis.com/4t373Fi1kIHc6blW/arcgis/rest/services/Abu_Dhabi/FeatureServer/1";
+
+      // -------------------------------------------------------------
+      // DOM ELEMENTS
+      // -------------------------------------------------------------
+      const typeSelect = document.getElementById("typeSelect");
+      const capacitySelect = document.getElementById("capacitySelect");
+      const sectorSelect = document.getElementById("sectorSelect");
+      const resetBtn = document.getElementById("resetBtn");
+      const zoomBtn = document.getElementById("zoomBtn");
+      const csvBtn = document.getElementById("csvBtn");
+
+      const legendList = document.getElementById("legendList");
+      const statusPill = document.getElementById("statusPill");
+
+      const totalSlotsCard = document.getElementById("totalSlotsCard");
+      const featureCountCard = document.getElementById("featureCountCard");
+      const sectorCountCard = document.getElementById("sectorCountCard");
+
+      const chartTitleText = document.getElementById("chartTitleText");
+      const chartHintText = document.getElementById("chartHintText");
+      const summaryTitle = document.getElementById("summaryTitle");
+      const summaryText = document.getElementById("summaryText");
+      const sectorList = document.getElementById("sectorList");
+
+      const donutSegments = document.getElementById("donutSegments");
+      const donutTotal = document.getElementById("donutTotal");
+      const donutStage = document.getElementById("donutStage");
+      const barStage = document.getElementById("barStage");
+      const donutToggle = document.getElementById("donutToggle");
+      const barToggle = document.getElementById("barToggle");
+
+      const selectedFilters = document.getElementById("selectedFilters");
+      const tableBody = document.getElementById("tableBody");
+      const tableEmpty = document.getElementById("tableEmpty");
+      const loading = document.getElementById("loading");
+
+      // -------------------------------------------------------------
+      // GLOBAL STATE
+      // -------------------------------------------------------------
+      let allBayAttributes = [];
+      let sectorColorMap = {};
+      let latestFilteredFeatures = [];
+      let currentChartMode = "donut";
+      let selectedFeatureGraphic = null;
+      let selectedRowFid = null;
+
+      // -------------------------------------------------------------
+      // COLOR PALETTE
+      // -------------------------------------------------------------
+      const palette = [
+        "#4f46e5", "#ec4899", "#10b981", "#f59e0b", "#3b82f6",
+        "#8b5cf6", "#ef4444", "#14b8a6", "#f97316", "#22c55e",
+        "#6366f1", "#06b6d4", "#84cc16", "#a855f7", "#e11d48",
+        "#0ea5e9", "#16a34a", "#d97706", "#7c3aed", "#0891b2"
+      ];
+
+      // -------------------------------------------------------------
+      // MAP LAYERS
+      // -------------------------------------------------------------
+      const roadLayer = new FeatureLayer({
+        url: ROAD_URL,
+        title: "Road_Edges",
+        outFields: ["*"],
+        renderer: {
+          type: "simple",
+          symbol: {
+            type: "simple-line",
+            color: "#64748b",
+            width: 1.3
+          }
+        }
+      });
+
+      const baysLayer = new FeatureLayer({
+        url: BAYS_URL,
+        title: "Mawaqif_Bays",
+        outFields: ["*"],
+        popupTemplate: {
+          title: "Parking Bay - Sector {SECTOR_NO}",
+          content: `
+            <b>TYPE:</b> {TYPE}<br>
+            <b>CAPACITY:</b> {CAPACITY}<br>
+            <b>SECTOR_NO:</b> {SECTOR_NO}<br>
+            <b>STATUS:</b> {STATUS}<br>
+            <b>LC_STATUS:</b> {LC_STATUS}
+          `
+        }
+      });
+
+      // -------------------------------------------------------------
+      // MAP + VIEW
+      // -------------------------------------------------------------
+      const map = new Map({
+        basemap: "light-gray-vector",
+        layers: [roadLayer, baysLayer]
+      });
+
+      const view = new MapView({
+        container: "viewDiv",
+        map,
+        center: [54.3773, 24.4539],
+        zoom: 12
+      });
+
+      view.ui.add(new Search({ view }), "top-right");
+
+      // -------------------------------------------------------------
+      // STATUS HELPER
+      // -------------------------------------------------------------
+      function setStatus(text) {
+        statusPill.textContent = text;
+      }
+
+      // -------------------------------------------------------------
+      // UNIQUE SORTED VALUES
+      // -------------------------------------------------------------
+      function uniqueSorted(values) {
+        return [...new Set(values.filter(v => v !== null && v !== undefined && v !== ""))]
+          .sort((a, b) => String(a).localeCompare(String(b), undefined, {
+            numeric: true,
+            sensitivity: "base"
+          }));
+      }
+
+      // -------------------------------------------------------------
+      // FILL SELECT
+      // -------------------------------------------------------------
+      function fillSelect(selectElement, values, firstLabel) {
+        selectElement.innerHTML = "";
+        const first = document.createElement("option");
+        first.value = "";
+        first.textContent = firstLabel;
+        selectElement.appendChild(first);
+
+        values.forEach(value => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          selectElement.appendChild(option);
+        });
+      }
+
+      // -------------------------------------------------------------
+      // ASSIGN SECTOR COLORS
+      // -------------------------------------------------------------
+      function assignSectorColors(sectors) {
+        sectorColorMap = {};
+        sectors.forEach((sector, index) => {
+          sectorColorMap[String(sector)] = palette[index % palette.length];
+        });
+      }
+
+      // -------------------------------------------------------------
+      // BUILD SECTOR RENDERER
+      // -------------------------------------------------------------
+      function buildSectorRenderer(sectors) {
+        const renderer = new UniqueValueRenderer({
+          field: "SECTOR_NO",
+          defaultSymbol: {
+            type: "simple-fill",
+            color: [200, 200, 200, 0.12],
+            outline: {
+              color: [120, 120, 120, 0.5],
+              width: 0.8
+            }
+          }
+        });
+
+        sectors.forEach((sector, index) => {
+          const hex = palette[index % palette.length];
+          renderer.addUniqueValueInfo({
+            value: sector,
+            symbol: {
+              type: "simple-fill",
+              color: hex + "55",
+              outline: {
+                color: hex,
+                width: 1.2
+              }
+            },
+            label: sector
+          });
+        });
+
+        return renderer;
+      }
+
+      // -------------------------------------------------------------
+      // RENDER LEGEND
+      // -------------------------------------------------------------
+      function renderLegend(sectors) {
+        legendList.innerHTML = "";
+        sectors.slice(0, 16).forEach(sector => {
+          const item = document.createElement("div");
+          item.className = "legend-item";
+          item.innerHTML = `
+            <span class="swatch" style="background:${sectorColorMap[sector]};"></span>
+            <span>Sector ${sector}</span>
+          `;
+          legendList.appendChild(item);
+        });
+
+        if (sectors.length > 16) {
+          const more = document.createElement("div");
+          more.className = "legend-item";
+          more.innerHTML = `<span style="color:#64748b;">+ ${sectors.length - 16} more sectors</span>`;
+          legendList.appendChild(more);
+        }
+      }
+
+      // -------------------------------------------------------------
+      // BUILD SQL FILTER
+      // -------------------------------------------------------------
+      function buildWhereClause() {
+        const parts = ["1=1"];
+
+        if (typeSelect.value) {
+          parts.push(`TYPE = '${String(typeSelect.value).replace(/'/g, "''")}'`);
+        }
+
+        if (capacitySelect.value) {
+          parts.push(`CAPACITY = ${Number(capacitySelect.value)}`);
+        }
+
+        if (sectorSelect.value) {
+          parts.push(`SECTOR_NO = '${String(sectorSelect.value).replace(/'/g, "''")}'`);
+        }
+
+        return parts.join(" AND ");
+      }
+
+      // -------------------------------------------------------------
+      // SUMMARIZE FILTERED FEATURES BY SECTOR
+      // -------------------------------------------------------------
+      function summarizeBySector(features) {
+        const summary = {};
+
+        features.forEach(feature => {
+          const a = feature.attributes;
+          const sector = a.SECTOR_NO || "No Sector";
+          const capacity = Number(a.CAPACITY) || 0;
+
+          if (!summary[sector]) {
+            summary[sector] = {
+              sector: sector,
+              slots: 0,
+              features: 0
+            };
+          }
+
+          summary[sector].slots += capacity;
+          summary[sector].features += 1;
+        });
+
+        return Object.values(summary).sort((a, b) => b.slots - a.slots);
+      }
+
+      // -------------------------------------------------------------
+      // UPDATE KPI CARDS
+      // -------------------------------------------------------------
+      function updateCards(sectorSummary) {
+        const totalSlots = sectorSummary.reduce((sum, s) => sum + s.slots, 0);
+        const totalFeatures = sectorSummary.reduce((sum, s) => sum + s.features, 0);
+        const sectorCount = sectorSummary.length;
+
+        totalSlotsCard.textContent = totalSlots.toLocaleString();
+        featureCountCard.textContent = totalFeatures.toLocaleString();
+        sectorCountCard.textContent = sectorCount.toLocaleString();
+        donutTotal.textContent = totalSlots.toLocaleString();
+      }
+
+      // -------------------------------------------------------------
+      // DONUT HELPERS
+      // -------------------------------------------------------------
+      function polarToCartesian(cx, cy, r, angleInDegrees) {
+        const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+        return {
+          x: cx + (r * Math.cos(angleInRadians)),
+          y: cy + (r * Math.sin(angleInRadians))
+        };
+      }
+
+      function describeArc(cx, cy, r, startAngle, endAngle) {
+        const start = polarToCartesian(cx, cy, r, endAngle);
+        const end = polarToCartesian(cx, cy, r, startAngle);
+        const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+        return ["M", start.x, start.y, "A", r, r, 0, largeArcFlag, 0, end.x, end.y].join(" ");
+      }
+
+      // -------------------------------------------------------------
+      // RENDER DONUT CHART
+      // -------------------------------------------------------------
+      function renderDonutChart(sectorSummary) {
+        donutSegments.innerHTML = "";
+        const total = sectorSummary.reduce((sum, s) => sum + s.slots, 0);
+        if (!total) return;
+
+        let startAngle = 0;
+        const radius = 72;
+        const strokeWidth = 28;
+
+        sectorSummary.forEach(item => {
+          const angle = (item.slots / total) * 360;
+          const endAngle = startAngle + angle;
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", describeArc(110, 110, radius, startAngle, endAngle));
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", sectorColorMap[item.sector] || "#4f46e5");
+          path.setAttribute("stroke-width", strokeWidth);
+
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          title.textContent = `${item.sector}: ${item.slots.toLocaleString()} slots`;
+          path.appendChild(title);
+
+          donutSegments.appendChild(path);
+          startAngle = endAngle;
+        });
+      }
+
+      // -------------------------------------------------------------
+      // RENDER BAR CHART
+      // FIX: Capacity numbers are clearly visible above each bar
+      // -------------------------------------------------------------
+      function renderBarChart(sectorSummary) {
+        barStage.innerHTML = "";
+
+        if (!sectorSummary.length) {
+          barStage.innerHTML = `<div class="empty-state" style="width:100%;">No chart data available.</div>`;
+          return;
+        }
+
+        const maxSlots = Math.max(...sectorSummary.map(s => s.slots), 1);
+
+        sectorSummary.forEach(item => {
+          const barHeight = Math.max(10, (item.slots / maxSlots) * 100);
+          const color = sectorColorMap[item.sector] || "#4f46e5";
+
+          const bar = document.createElement("div");
+          bar.className = "bar-item";
+          bar.innerHTML = `
+            <div class="bar-value">${item.slots.toLocaleString()}</div>
+            <div class="bar-column-wrap">
+              <div class="bar-column" style="height:${barHeight}%; background:${color};"></div>
+            </div>
+            <div class="bar-label">${item.sector}</div>
+          `;
+          barStage.appendChild(bar);
+        });
+      }
+
+      // -------------------------------------------------------------
+      // TOGGLE DONUT/BAR MODE
+      // -------------------------------------------------------------
+      function updateChartMode() {
+        if (currentChartMode === "donut") {
+          donutStage.style.display = "block";
+          barStage.style.display = "none";
+          donutToggle.classList.add("active");
+          barToggle.classList.remove("active");
+        } else {
+          donutStage.style.display = "none";
+          barStage.style.display = "flex";
+          donutToggle.classList.remove("active");
+          barToggle.classList.add("active");
+        }
+      }
+
+      // -------------------------------------------------------------
+      // RENDER SECTOR SUMMARY LIST
+      // -------------------------------------------------------------
+      function renderSectorList(sectorSummary) {
+        sectorList.innerHTML = "";
+
+        if (!sectorSummary.length) {
+          sectorList.innerHTML = `<div class="empty-state">No sector summary available.</div>`;
+          return;
+        }
+
+        sectorSummary.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "sector-item";
+          const color = sectorColorMap[item.sector] || "#4f46e5";
+          row.innerHTML = `
+            <span class="swatch" style="background:${color};"></span>
+            <div>
+              <strong>Sector ${item.sector}</strong><br>
+              <span>${item.features} parking features</span>
+            </div>
+            <div class="slots">${item.slots.toLocaleString()} slots</div>
+          `;
+          sectorList.appendChild(row);
+        });
+      }
+
+      // -------------------------------------------------------------
+      // UPDATE SUMMARY TEXT
+      // -------------------------------------------------------------
+      function renderSummaryMessage(sectorSummary) {
+        const selectedType = typeSelect.value || "All Types";
+        const selectedCapacity = capacitySelect.value || "All Capacities";
+        const selectedSector = sectorSelect.value || "All Sectors";
+
+        const totalSlots = sectorSummary.reduce((sum, s) => sum + s.slots, 0);
+        const totalFeatures = sectorSummary.reduce((sum, s) => sum + s.features, 0);
+
+        summaryTitle.textContent = selectedSector === "All Sectors"
+          ? "Parking Summary by Sector"
+          : `Parking Summary for Sector ${selectedSector}`;
+
+        summaryText.textContent =
+          `TYPE: ${selectedType} | CAPACITY: ${selectedCapacity} | SECTOR_NO: ${selectedSector}. ` +
+          `Result contains ${totalFeatures.toLocaleString()} parking features with a total of ${totalSlots.toLocaleString()} parking slots.`;
+
+        chartTitleText.textContent = selectedSector === "All Sectors"
+          // ? "Parking slots by sector"
+          // : `Parking slots for sector ${selectedSector}`;
+
+        chartHintText.textContent = currentChartMode === "donut"
+          // ? "Donut chart uses total CAPACITY for each displayed sector."
+          // : "Bar chart uses total CAPACITY for each displayed sector.";
+      }
+
+      // -------------------------------------------------------------
+      // SHOW CURRENT FILTERS AS CHIPS ABOVE TABLE
+      // -------------------------------------------------------------
+      function renderSelectedFilterChips() {
+        selectedFilters.innerHTML = "";
+
+        const chips = [
+          { label: "TYPE", value: typeSelect.value || "All" },
+          { label: "CAPACITY", value: capacitySelect.value || "All" },
+          { label: "SECTOR_NO", value: sectorSelect.value || "All" }
+        ];
+
+        chips.forEach(item => {
+          const chip = document.createElement("div");
+          chip.className = "filter-chip";
+          chip.textContent = `${item.label}: ${item.value}`;
+          selectedFilters.appendChild(chip);
+        });
+      }
+
+      // -------------------------------------------------------------
+      // CLEAR EXISTING MAP HIGHLIGHT GRAPHIC
+      // -------------------------------------------------------------
+      function clearSelectedGraphic() {
+        if (selectedFeatureGraphic) {
+          view.graphics.remove(selectedFeatureGraphic);
+          selectedFeatureGraphic = null;
+        }
+      }
+
+      // -------------------------------------------------------------
+      // HIGHLIGHT SELECTED FEATURE ON MAP
+      // -------------------------------------------------------------
+      function highlightFeatureOnMap(feature) {
+        clearSelectedGraphic();
+
+        let symbol;
+        if (feature.geometry.type === "polygon") {
+          symbol = {
+            type: "simple-fill",
+            color: [255, 215, 0, 0.12],
+            outline: {
+              color: [255, 140, 0, 1],
+              width: 3
+            }
+          };
+        } else if (feature.geometry.type === "polyline") {
+          symbol = {
+            type: "simple-line",
+            color: [255, 140, 0, 1],
+            width: 4
+          };
+        } else {
+          symbol = {
+            type: "simple-marker",
+            color: [255, 140, 0, 1],
+            size: 12,
+            outline: {
+              color: [255,255,255,1],
+              width: 1
+            }
+          };
+        }
+
+        selectedFeatureGraphic = new Graphic({
+          geometry: feature.geometry,
+          symbol: symbol
+        });
+
+        view.graphics.add(selectedFeatureGraphic);
+      }
+
+      // -------------------------------------------------------------
+      // TABLE RENDERER
+      // FIX: Clicking a row highlights and zooms to that feature
+      // -------------------------------------------------------------
+      function renderTable(features) {
+        tableBody.innerHTML = "";
+
+        if (!features.length) {
+          tableEmpty.style.display = "block";
+          return;
+        }
+
+        tableEmpty.style.display = "none";
+
+        features.slice(0, 1000).forEach(feature => {
+          const a = feature.attributes;
+          const fid = a.FID;
+          const tr = document.createElement("tr");
+
+          if (selectedRowFid === fid) {
+            tr.classList.add("active-row");
+          }
+
+          tr.innerHTML = `
+            <td>${a.FID ?? ""}</td>
+            <td>${a.SECTOR_NO ?? ""}</td>
+            <td>${a.TYPE ?? ""}</td>
+            <td>${a.CAPACITY ?? ""}</td>
+            <td>${a.STATUS ?? ""}</td>
+            <td>${a.LC_STATUS ?? ""}</td>
+            <td>${a.DISPLAY ?? ""}</td>
+          `;
+
+          tr.addEventListener("click", async () => {
+            selectedRowFid = fid;
+            renderTable(latestFilteredFeatures);
+
+            highlightFeatureOnMap(feature);
+
+            try {
+              await view.goTo(feature.geometry.extent ? feature.geometry.extent.expand(1.8) : feature.geometry, {
+                duration: 800
+              });
+            } catch (e) {
+              console.warn("Zoom failed:", e);
+            }
+
+            view.popup.open({
+              features: [feature],
+              location: feature.geometry.extent ? feature.geometry.extent.center : feature.geometry
+            });
+          });
+
+          tableBody.appendChild(tr);
+        });
+      }
+
+      // -------------------------------------------------------------
+      // EXPORT CURRENT FILTERED RECORDS TO CSV
+      // -------------------------------------------------------------
+      function exportFilteredToCSV() {
+        if (!latestFilteredFeatures.length) {
+          alert("No filtered records available to export.");
+          return;
+        }
+
+        const headers = ["FID", "SECTOR_NO", "TYPE", "CAPACITY", "STATUS", "LC_STATUS", "DISPLAY"];
+        const rows = [headers.join(",")];
+
+        latestFilteredFeatures.forEach(feature => {
+          const a = feature.attributes;
+          const values = headers.map(key => {
+            const value = a[key] == null ? "" : String(a[key]).replace(/"/g, '""');
+            return `"${value}"`;
+          });
+          rows.push(values.join(","));
+        });
+
+        const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "filtered_parking_records.csv";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      // -------------------------------------------------------------
+      // MAIN DASHBOARD UPDATE
+      // -------------------------------------------------------------
+      async function updateDashboard() {
+        setStatus("Updating...");
+        try {
+          const where = buildWhereClause();
+
+          // Update map layer using the selected filters
+          baysLayer.definitionExpression = where;
+
+          // Query filtered features for the chart and table
+          const query = baysLayer.createQuery();
+          query.where = where;
+          query.outFields = ["FID", "TYPE", "CAPACITY", "SECTOR_NO", "STATUS", "LC_STATUS", "DISPLAY"];
+          query.returnGeometry = true;
+
+          const result = await baysLayer.queryFeatures(query);
+          latestFilteredFeatures = result.features || [];
+
+          // Reset current row highlight when filters change
+          selectedRowFid = null;
+          clearSelectedGraphic();
+
+          const sectorSummary = summarizeBySector(latestFilteredFeatures);
+
+          updateCards(sectorSummary);
+          renderDonutChart(sectorSummary);
+          renderBarChart(sectorSummary);
+          updateChartMode();
+          renderSectorList(sectorSummary);
+          renderSummaryMessage(sectorSummary);
+          renderSelectedFilterChips();
+          renderTable(latestFilteredFeatures);
+
+          setStatus(`Showing ${latestFilteredFeatures.length} result(s)`);
+        } catch (error) {
+          console.error(error);
+          setStatus("Load failed");
+        }
+      }
+
+      // -------------------------------------------------------------
+      // ZOOM TO ALL CURRENTLY FILTERED FEATURES
+      // -------------------------------------------------------------
+      async function zoomToFilteredResults() {
+        if (!latestFilteredFeatures.length) return;
+        await view.goTo(latestFilteredFeatures);
+      }
+
+      // -------------------------------------------------------------
+      // RESET FILTERS
+      // -------------------------------------------------------------
+      function resetFilters() {
+        typeSelect.value = "";
+        capacitySelect.value = "";
+        sectorSelect.value = "";
+        updateDashboard();
+      }
+
+      // -------------------------------------------------------------
+      // INITIAL LOAD
+      // -------------------------------------------------------------
+      async function initialize() {
+        setStatus("Loading layers...");
+
+        await Promise.all([roadLayer.load(), baysLayer.load()]);
+
+        // Load all attribute values once to populate dropdowns
+        const allQuery = baysLayer.createQuery();
+        allQuery.where = "1=1";
+        allQuery.outFields = ["TYPE", "CAPACITY", "SECTOR_NO"];
+        allQuery.returnGeometry = false;
+
+        const allResult = await baysLayer.queryFeatures(allQuery);
+        allBayAttributes = allResult.features.map(f => f.attributes);
+
+        const types = uniqueSorted(allBayAttributes.map(a => a.TYPE));
+        const capacities = uniqueSorted(allBayAttributes.map(a => a.CAPACITY));
+        const sectors = uniqueSorted(allBayAttributes.map(a => a.SECTOR_NO));
+
+        fillSelect(typeSelect, types, "All Types");
+        fillSelect(capacitySelect, capacities, "All Capacities");
+        fillSelect(sectorSelect, sectors, "All Sectors");
+
+        assignSectorColors(sectors);
+        baysLayer.renderer = buildSectorRenderer(sectors);
+        renderLegend(sectors);
+
+        // Filter events
+        typeSelect.addEventListener("change", updateDashboard);
+        capacitySelect.addEventListener("change", updateDashboard);
+        sectorSelect.addEventListener("change", updateDashboard);
+
+        // Buttons
+        resetBtn.addEventListener("click", resetFilters);
+        zoomBtn.addEventListener("click", zoomToFilteredResults);
+        csvBtn.addEventListener("click", exportFilteredToCSV);
+
+        // Chart toggle buttons
+        donutToggle.addEventListener("click", () => {
+          currentChartMode = "donut";
+          updateChartMode();
+          renderSummaryMessage(summarizeBySector(latestFilteredFeatures));
+        });
+
+        barToggle.addEventListener("click", () => {
+          currentChartMode = "bar";
+          updateChartMode();
+          renderSummaryMessage(summarizeBySector(latestFilteredFeatures));
+        });
+
+        await updateDashboard();
+        loading.style.display = "none";
+      }
+
+      // Start when the map view is ready
+      view.when(initialize);
+    });
+  </script>
+</body>
+</html>
